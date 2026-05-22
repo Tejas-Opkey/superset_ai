@@ -404,39 +404,92 @@ def _tool_allowed_for_current_user(tool: Any) -> bool:
     """Return whether the current Flask user can see this tool in search results."""
     try:
         from flask import current_app, g
+        from sqlalchemy.orm import selectinload
 
+        from superset import db, security_manager
+        from superset.mcp_service.auth import (
+            CLASS_PERMISSION_ATTR,
+            METHOD_PERMISSION_ATTR,
+            PERMISSION_PREFIX,
+            get_user_from_request,
+        )
+
+        # RBAC disabled globally
         if not current_app.config.get("MCP_RBAC_ENABLED", True):
             return True
 
-        from superset import security_manager
-        from superset.mcp_service.auth import (
+        tool_func = getattr(tool, "fn", None)
+
+        # Metadata permission check
+        if tool_requires_data_model_metadata_access(tool_func):
+            if not user_can_view_data_model_metadata():
+                return False
+
+        # Tool has no permission class
+        class_permission_name = getattr(
+            tool_func,
             CLASS_PERMISSION_ATTR,
-            get_user_from_request,
-            METHOD_PERMISSION_ATTR,
-            PERMISSION_PREFIX,
+            None,
         )
 
-        tool_func = getattr(tool, "fn", None)
-        if tool_requires_data_model_metadata_access(tool_func) and not (
-            user_can_view_data_model_metadata()
-        ):
-            return False
-
-        class_permission_name = getattr(tool_func, CLASS_PERMISSION_ATTR, None)
         if not class_permission_name:
             return True
 
-        if not getattr(g, "user", None):
+        # Get current user
+        user = getattr(g, "user", None)
+
+        if not user:
             try:
-                g.user = get_user_from_request()
+                user = get_user_from_request()
             except ValueError:
                 return False
 
-        method_permission_name = getattr(tool_func, METHOD_PERMISSION_ATTR, "read")
-        permission_name = f"{PERMISSION_PREFIX}{method_permission_name}"
-        return security_manager.can_access(permission_name, class_permission_name)
-    except (AttributeError, RuntimeError, ValueError):
-        logger.debug("Could not evaluate tool search permission", exc_info=True)
+        # IMPORTANT:
+        # Never touch ORM attributes directly on detached objects.
+        # Use raw __dict__ access instead.
+        user_id = user.__dict__.get("id")
+
+        if not user_id:
+            return False
+
+        user_cls = user.__class__
+
+        # Re-fetch fresh attached user with eager-loaded roles
+        fresh_user = (
+            db.session.query(user_cls)
+            .options(selectinload(user_cls.roles))
+            .filter_by(id=user_id)
+            .first()
+        )
+
+        if not fresh_user:
+            return False
+
+        # Replace detached user
+        g.user = fresh_user
+
+        # Permission name
+        method_permission_name = getattr(
+            tool_func,
+            METHOD_PERMISSION_ATTR,
+            "read",
+        )
+
+        permission_name = (
+            f"{PERMISSION_PREFIX}{method_permission_name}"
+        )
+
+        # Final RBAC check
+        return security_manager.can_access(
+            permission_name,
+            class_permission_name,
+        )
+
+    except Exception:
+        logger.debug(
+            "Could not evaluate tool search permission",
+            exc_info=True,
+        )
         return False
 
 
@@ -725,12 +778,13 @@ def run_server(
     host: str = "127.0.0.1",
     port: int = 5008,
     debug: bool = False,
+    transport: str | None = None,
     use_factory_config: bool = False,
     event_store_config: dict[str, Any] | None = None,
 ) -> None:
     """
     Run the MCP service server with FastMCP endpoints.
-    Uses streamable-http transport for HTTP server mode.
+    Uses configurable transport for HTTP server mode.
 
     For multi-pod deployments, configure MCP_EVENT_STORE_CONFIG with Redis URL
     to share session state across pods.
@@ -798,6 +852,9 @@ def run_server(
     # Create EventStore for session management (Redis for multi-pod, None for in-memory)
     event_store = create_event_store(event_store_config)
 
+    if transport is None:
+        transport = os.environ.get("FASTMCP_TRANSPORT", "streamable-http")
+
     env_key = f"FASTMCP_RUNNING_{port}"
     if not os.environ.get(env_key):
         os.environ[env_key] = "1"
@@ -807,21 +864,34 @@ def run_server(
             if event_store is not None:
                 # Multi-pod: Use http_app with Redis EventStore, run with uvicorn
                 logging.info("Running in multi-pod mode with Redis EventStore")
-                app = mcp_instance.http_app(
-                    transport="streamable-http",
-                    event_store=event_store,
-                    stateless_http=True,
-                )
+                if transport == "sse":
+                    app = mcp_instance.http_app(
+                        transport=transport,
+                        event_store=event_store,
+                    )
+                else:
+                    app = mcp_instance.http_app(
+                        transport=transport,
+                        event_store=event_store,
+                        stateless_http=True,
+                    )
                 uvicorn.run(app, host=host, port=port)
             else:
                 # Single-pod mode: Use built-in run() with in-memory sessions
                 logging.info("Running in single-pod mode with in-memory sessions")
-                mcp_instance.run(
-                    transport="streamable-http",
-                    host=host,
-                    port=port,
-                    stateless_http=True,
-                )
+                if transport == "sse":
+                    mcp_instance.run(
+                        transport=transport,
+                        host=host,
+                        port=port,
+                    )
+                else:
+                    mcp_instance.run(
+                        transport=transport,
+                        host=host,
+                        port=port,
+                        stateless_http=True,
+                    )
         except Exception as e:
             logging.error("FastMCP failed: %s", e)
             os.environ.pop(env_key, None)

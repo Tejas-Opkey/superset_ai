@@ -29,12 +29,17 @@ def mcp() -> None:
 @click.option("--host", default="127.0.0.1", help="Host to bind to")
 @click.option("--port", default=5008, help="Port to bind to")
 @click.option("--debug", is_flag=True, help="Enable debug mode")
-def run(host: str, port: int, debug: bool) -> None:
+@click.option(
+    "--transport",
+    default=None,
+    help="Transport mode to use (stdio, http, sse). Overrides FASTMCP_TRANSPORT if provided.",
+)
+def run(host: str, port: int, debug: bool, transport: str | None) -> None:
     """Run the MCP service"""
     try:
         from superset.mcp_service.server import run_server
 
-        run_server(host=host, port=port, debug=debug)
+        run_server(host=host, port=port, debug=debug, transport=transport)
     except ImportError as e:
         click.echo(
             f"Error: MCP service dependencies not installed: {e}\n"

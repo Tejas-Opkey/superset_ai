@@ -36,3 +36,6 @@ THUMBNAIL_CACHE_CONFIG = CACHE_CONFIG
 
 # Disable Celery entirely for lightweight mode
 CELERY_CONFIG = None  # type: ignore[assignment,misc]
+MCP_AUTH_ENABLED = False
+MCP_DEV_USERNAME = "admin"
+

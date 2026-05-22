@@ -66,6 +66,11 @@ const fs = require('fs');
 // Parse command line arguments
 const args = process.argv.slice(2);
 const isStdio = args.includes('--stdio') || process.env.FASTMCP_TRANSPORT === 'stdio';
+const transportIndex = args.indexOf('--transport');
+const requestedTransport =
+    transportIndex !== -1 && args[transportIndex + 1]
+        ? args[transportIndex + 1]
+        : undefined;
 const isDebug = args.includes('--debug') || process.env.MCP_DEBUG === '1';
 const showHelp = args.includes('--help') || args.includes('-h');
 
@@ -84,14 +89,14 @@ Usage:
 
 Options:
   --stdio       Run in stdio mode for direct Claude Desktop integration
-  --http        Run in HTTP mode (default)
+  --transport TRANSPORT  Transport mode to use (stdio, http, sse)
   --port PORT   HTTP port to bind to (default: ${DEFAULT_PORT})
   --host HOST   HTTP host to bind to (default: ${DEFAULT_HOST})
   --debug       Enable debug mode
   --help        Show this help message
 
 Environment Variables:
-  FASTMCP_TRANSPORT     Transport mode (stdio or http)
+  FASTMCP_TRANSPORT     Transport mode (stdio, http, sse)
   MCP_PORT              HTTP port (default: ${DEFAULT_PORT})
   MCP_HOST              HTTP host (default: ${DEFAULT_HOST})
   MCP_DEBUG             Enable debug (set to 1)
@@ -205,7 +210,9 @@ function main() {
     const env = {
         ...process.env,
         PYTHONPATH: supersetRoot,
-        FASTMCP_TRANSPORT: isStdio ? 'stdio' : 'http',
+        FASTMCP_TRANSPORT: requestedTransport
+            ? requestedTransport
+            : process.env.FASTMCP_TRANSPORT || (isStdio ? 'stdio' : 'http'),
     };
 
     if (!env.SUPERSET_CONFIG_PATH) {

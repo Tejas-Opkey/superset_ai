@@ -100,6 +100,8 @@ services:
         required: true
       - path: docker/.env-local # optional override
         required: false
+    ports:
+    - "8088:8088"    
     build:
       <<: *common-build
     command: ["/app/docker/docker-bootstrap.sh", "app"]
@@ -204,6 +206,34 @@ services:
       SUPERSET__SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://superset:superset@db-light:5432/test
       SUPERSET_CONFIG: superset_test_config_light
       PYTHONPATH: /app/pythonpath:/app/docker/pythonpath_dev:/app
+
+  superset-mcp:
+    env_file:
+      - docker/.env
+      - docker/.env-local
+    build:
+      <<: *common-build
+    command: ["/app/docker/docker-bootstrap.sh", "mcp"]
+    restart: unless-stopped
+    ports:
+      - "${MCP_PORT:-5008}:5008"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    user: *superset-user
+    depends_on:
+      superset-init-light:
+        condition: service_completed_successfully
+    volumes: *superset-volumes
+    environment:
+      FASTMCP_TRANSPORT: sse
+      DATABASE_HOST: db-light
+      DATABASE_DB: superset_light
+      POSTGRES_DB: superset_light
+      EXAMPLES_HOST: db-light
+      EXAMPLES_DB: superset_light
+      EXAMPLES_USER: superset
+      EXAMPLES_PASSWORD: superset
+      SUPERSET_CONFIG_PATH: /app/docker/pythonpath_dev/superset_config_docker_light.py
 
 volumes:
   superset_home_light:

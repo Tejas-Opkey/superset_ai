@@ -148,3 +148,6 @@ try:
     )
 except ImportError:
     logger.info("Using default Docker config...")
+
+MCP_AUTH_ENABLED = False
+MCP_DEV_USERNAME = "admin"    

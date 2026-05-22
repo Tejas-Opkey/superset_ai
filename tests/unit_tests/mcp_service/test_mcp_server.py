@@ -158,3 +158,57 @@ def test_create_event_store_returns_none_when_redis_store_fails():
         result = create_event_store(config)
 
         assert result is None
+
+
+def test_run_server_uses_transport_from_env_in_single_pod_mode():
+    """run_server should honor FASTMCP_TRANSPORT in single-pod mode."""
+    mock_mcp_instance = MagicMock()
+
+    with patch("superset.mcp_service.server.configure_logging"), patch(
+        "superset.mcp_service.server._suppress_third_party_warnings"
+    ), patch("superset.mcp_service.server.create_mcp_app", return_value=mock_mcp_instance), patch(
+        "superset.mcp_service.server.create_event_store", return_value=None
+    ), patch.dict(
+        "superset.mcp_service.server.os.environ",
+        {"FASTMCP_TRANSPORT": "sse", "FASTMCP_RUNNING_5008": ""},
+        clear=False,
+    ):
+        from superset.mcp_service.server import run_server
+
+        run_server(host="127.0.0.1", port=5008, debug=False, use_factory_config=True)
+
+        mock_mcp_instance.run.assert_called_once_with(
+            transport="sse",
+            host="127.0.0.1",
+            port=5008,
+            stateless_http=True,
+        )
+
+
+def test_run_server_uses_transport_from_arg_in_multi_pod_mode():
+    """run_server should pass transport arg through in multi-pod mode."""
+    mock_mcp_instance = MagicMock()
+    mock_app = MagicMock()
+    mock_mcp_instance.http_app.return_value = mock_app
+    mock_event_store = MagicMock()
+
+    with patch("superset.mcp_service.server.configure_logging"), patch(
+        "superset.mcp_service.server._suppress_third_party_warnings"
+    ), patch("superset.mcp_service.server.create_mcp_app", return_value=mock_mcp_instance), patch(
+        "superset.mcp_service.server.create_event_store", return_value=mock_event_store
+    ), patch("superset.mcp_service.server.uvicorn.run"):
+        from superset.mcp_service.server import run_server
+
+        run_server(
+            host="127.0.0.1",
+            port=5008,
+            debug=False,
+            transport="sse",
+            use_factory_config=True,
+        )
+
+        mock_mcp_instance.http_app.assert_called_once_with(
+            transport="sse",
+            event_store=mock_event_store,
+            stateless_http=True,
+        )
