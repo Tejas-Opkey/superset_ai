@@ -423,10 +423,28 @@ def mcp_auth_hook(tool_func: F) -> F:  # noqa: C901
     # don't need @parse_request to handle Context injection.
     from fastmcp import Context as FMContext
 
+    def _is_fastmcp_context_annotation(annotation: Any) -> bool:
+        """Return True if an annotation represents FastMCP Context.
+
+        Some tools use ``from __future__ import annotations``, which stores
+        annotations as strings. FastMCP's internal tooling relies on
+        introspection, so we normalize the detection logic here.
+        """
+
+        if annotation is FMContext:
+            return True
+        # Forward references / postponed evaluation
+        if isinstance(annotation, str):
+            return annotation in {"Context", "fastmcp.Context"} or annotation.endswith(
+                ".Context"
+            )
+        if hasattr(annotation, "__name__"):
+            return annotation.__name__ == "Context"
+        return False
+
     _tool_sig = inspect.signature(tool_func)
     _needs_ctx = any(
-        p.annotation is FMContext
-        or (hasattr(p.annotation, "__name__") and p.annotation.__name__ == "Context")
+        _is_fastmcp_context_annotation(p.annotation)
         for p in _tool_sig.parameters.values()
     )
 
@@ -559,10 +577,7 @@ def mcp_auth_hook(tool_func: F) -> F:  # noqa: C901
         new_params = []
         for _name, param in _tool_sig.parameters.items():
             # Skip ctx parameter - FastMCP tools don't expose it to clients
-            if param.annotation is FMContext or (
-                hasattr(param.annotation, "__name__")
-                and param.annotation.__name__ == "Context"
-            ):
+            if _is_fastmcp_context_annotation(param.annotation):
                 continue
             new_params.append(param)
         new_wrapper.__signature__ = _tool_sig.replace(  # type: ignore[attr-defined]

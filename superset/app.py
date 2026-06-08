@@ -57,6 +57,17 @@ def create_app(
         )
         app.config.from_object(config_module)
 
+        try:
+            from superset.ai_assistant.api import bp as ai_bp  # type: ignore
+
+            app.register_blueprint(ai_bp)
+            logger.info("ai_assistant: registered blueprint directly on app")
+        except Exception as exc:
+            logger.exception(
+                "ai_assistant: failed to register blueprint, continuing without it: %s",
+                exc,
+            )
+
         # Allow application to sit on a non-root path
         # *Please be advised that this feature is in BETA.*
         app_root = cast(

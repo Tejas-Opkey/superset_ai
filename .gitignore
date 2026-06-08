@@ -135,6 +135,8 @@ PROJECT.md
 .claude_rc*
 .claude/settings.local.json
 .env.local
+.env-local
+docker/.env-local
 oxc-custom-build/
 *.code-workspace
 *.duckdb

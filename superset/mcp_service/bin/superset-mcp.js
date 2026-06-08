@@ -65,6 +65,11 @@ const fs = require('fs');
 
 // Parse command line arguments
 const args = process.argv.slice(2);
+const transportIndex = args.indexOf('--transport');
+const requestedTransport =
+    transportIndex !== -1 && args[transportIndex + 1]
+        ? args[transportIndex + 1]
+        : undefined;
 const isStdio = args.includes('--stdio') || process.env.FASTMCP_TRANSPORT === 'stdio';
 const isDebug = args.includes('--debug') || process.env.MCP_DEBUG === '1';
 const showHelp = args.includes('--help') || args.includes('-h');
@@ -205,7 +210,9 @@ function main() {
     const env = {
         ...process.env,
         PYTHONPATH: supersetRoot,
-        FASTMCP_TRANSPORT: isStdio ? 'stdio' : 'http',
+        FASTMCP_TRANSPORT: requestedTransport
+            ? requestedTransport
+            : process.env.FASTMCP_TRANSPORT || (isStdio ? 'stdio' : 'http'),
     };
 
     if (!env.SUPERSET_CONFIG_PATH) {

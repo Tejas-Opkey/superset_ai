@@ -29,6 +29,12 @@ from flask_caching.backends.filesystemcache import FileSystemCache
 
 logger = logging.getLogger()
 
+# -----------------------------------------------------------------------------
+# Branding (development only)
+# -----------------------------------------------------------------------------
+# In production, override these in your own `superset_config.py`.
+APP_NAME = "BIStudio"
+
 DATABASE_DIALECT = os.getenv("DATABASE_DIALECT")
 DATABASE_USER = os.getenv("DATABASE_USER")
 DATABASE_PASSWORD = os.getenv("DATABASE_PASSWORD")
@@ -142,3 +148,11 @@ try:
     )
 except ImportError:
     logger.info("Using default Docker config...")
+
+# Dev-only: disable CSRF so local UI can call experimental endpoints
+# (including the example AI assistant) without requiring CSRF token plumbing.
+WTF_CSRF_ENABLED = False
+
+# Dev-only MCP defaults
+MCP_AUTH_ENABLED = False
+MCP_DEV_USERNAME = "admin"

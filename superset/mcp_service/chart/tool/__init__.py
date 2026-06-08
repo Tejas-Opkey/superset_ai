@@ -16,6 +16,7 @@
 # under the License.
 
 from .generate_chart import generate_chart
+from .delete_chart import delete_chart
 from .get_chart_data import get_chart_data
 from .get_chart_info import get_chart_info
 from .get_chart_preview import get_chart_preview
@@ -25,6 +26,7 @@ from .update_chart import update_chart
 from .update_chart_preview import update_chart_preview
 
 __all__ = [
+    "delete_chart",
     "list_charts",
     "get_chart_info",
     "generate_chart",

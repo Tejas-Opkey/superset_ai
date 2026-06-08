@@ -16,13 +16,23 @@
 # under the License.
 
 from .add_chart_to_existing_dashboard import add_chart_to_existing_dashboard
+from .delete_dashboard import delete_dashboard
 from .generate_dashboard import generate_dashboard
 from .get_dashboard_info import get_dashboard_info
 from .list_dashboards import list_dashboards
+from .rename_dashboard import rename_dashboard
+from .remove_chart_from_dashboard import (
+    remove_chart_from_dashboard,
+    remove_charts_from_dashboard,
+)
 
 __all__ = [
     "list_dashboards",
     "get_dashboard_info",
     "generate_dashboard",
     "add_chart_to_existing_dashboard",
+    "delete_dashboard",
+    "rename_dashboard",
+    "remove_chart_from_dashboard",
+    "remove_charts_from_dashboard",
 ]

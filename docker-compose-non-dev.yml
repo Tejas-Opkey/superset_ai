@@ -32,8 +32,11 @@ x-superset-volumes:
 x-common-build: &common-build
   context: .
   target: dev
-  cache_from:
-    - apache/superset-cache:3.10-slim-trixie
+  # Optional registry cache image. Some environments don't have access to this
+  # tag (or it may not exist), which breaks `docker compose build`.
+  # Comment out or override locally if you want to use a cache image.
+  # cache_from:
+  #   - apache/superset-cache:3.10-slim-trixie
 
 services:
   redis:
@@ -117,7 +120,50 @@ services:
           "CMD-SHELL",
           "celery -A superset.tasks.celery_app:app inspect ping -d celery@$$HOSTNAME",
         ]
+  superset-mcp:
+    build:
+      <<: *common-build
+    container_name: superset_mcp
 
+    command: ["/app/docker/docker-bootstrap.sh", "mcp"]
+
+    env_file:
+      - path: docker/.env
+        required: true
+      - path: docker/.env-local
+        required: false
+
+    restart: unless-stopped
+
+    ports:
+      - "5008:5008"
+
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+
+    user: "root"
+
+    volumes: *superset-volumes
+
+    environment:
+      FASTMCP_TRANSPORT: sse
+
+      MCP_AUTH_ENABLED: "False"
+      MCP_DEV_USERNAME: admin
+
+      SUPERSET_CONFIG_PATH: /app/docker/pythonpath_dev/superset_config.py
+
+    healthcheck:
+      # The `/sse` endpoint is a streaming SSE connection and can take >10s,
+      # which makes it a poor target for container health checks.
+      # Use `/` instead as a fast, deterministic HTTP response (404 is fine
+      # as long as the server is reachable).
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:5008/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5   
+      
   superset-worker-beat:
     build:
       <<: *common-build

@@ -19,6 +19,7 @@
 export * from './CopyToClipboard';
 export * from './FilterableTable';
 export * from './AlteredSliceTag';
+export { default as ChatBot, type ChatBotProps } from './ChatBot';
 export {
   ListView,
   ListViewActionsBar,

@@ -27,7 +27,7 @@ import { bindActionCreators } from 'redux';
 import { css } from '@apache-superset/core/theme';
 import { Layout, Loading } from '@superset-ui/core/components';
 import { setupAGGridModules } from '@superset-ui/core/components/ThemedAgGridReact';
-import { ErrorBoundary } from 'src/components';
+import { ErrorBoundary, ChatBot } from 'src/components';
 import Menu from 'src/features/home/Menu';
 import getBootstrapData, { applicationRoot } from 'src/utils/getBootstrapData';
 import ToastContainer from 'src/components/MessageToasts/ToastContainer';
@@ -106,6 +106,7 @@ const App = () => (
         </Switch>
       </ExtensionsStartup>
       <ToastContainer />
+      <ChatBot />
     </RootContextProviders>
   </Router>
 );

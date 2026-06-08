@@ -231,6 +231,19 @@ Note: Replace "admin" with your actual Superset username. These environment vari
 ```
 </details>
 
+## Python agent client example
+
+You can also run a sample Python agent client directly from the MCP service package:
+
+```bash
+cd superset
+python -m superset.mcp_service.example_agent_client
+```
+
+This example connects to a local MCP SSE endpoint at `http://localhost:5008/sse` and demonstrates a basic agent query flow.
+
+> Note: This sample requires the external `agents` package and a running MCP service.
+
 ### 📍 Claude Desktop Config Location
 
 - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`

@@ -231,7 +231,10 @@ RUN --mount=type=cache,target=${SUPERSET_HOME}/.cache/uv \
     /app/docker/pip-install.sh --requires-build-essential -r requirements/base.txt
 # Install the superset package
 RUN --mount=type=cache,target=${SUPERSET_HOME}/.cache/uv \
-    uv pip install -e .
+    # Install Superset in editable mode.
+    # Include the optional ai_assistant extra so the example chatbot can use
+    # the OpenAI Agents SDK (`agents` / `agents.mcp.MCPServerSse`) when configured.
+    uv pip install -e .[ai_assistant]
 RUN python -m compileall /app/superset
 
 USER superset
@@ -259,7 +262,9 @@ RUN --mount=type=cache,target=${SUPERSET_HOME}/.cache/uv \
     /app/docker/pip-install.sh --requires-build-essential -r requirements/development.txt
 # Install the superset package
 RUN --mount=type=cache,target=${SUPERSET_HOME}/.cache/uv \
-    uv pip install -e .
+    # Install Superset in editable mode, including the optional ai_assistant
+    # extra so the example AI assistant can use the OpenAI Agents SDK.
+    uv pip install -e .[ai_assistant]
 
 RUN uv pip install .[postgres]
 RUN python -m compileall /app/superset

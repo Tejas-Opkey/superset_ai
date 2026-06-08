@@ -665,7 +665,7 @@ test('should render the brand text if available', async () => {
       ...mockedProps.data,
       brand: {
         ...mockedProps.data.brand,
-        text: 'Welcome to Superset',
+        text: 'Welcome to BIStudio',
       },
     },
   };
@@ -677,13 +677,13 @@ test('should render the brand text if available', async () => {
     useTheme: true,
   });
 
-  const brandText = await screen.findByText('Welcome to Superset');
+  const brandText = await screen.findByText('Welcome to BIStudio');
   expect(brandText).toBeInTheDocument();
 });
 
 test('should not render the brand text if not available', async () => {
   useSelectorMock.mockReturnValue({ roles: [] });
-  const text = 'Welcome to Superset';
+  const text = 'Welcome to BIStudio';
   render(<Menu {...mockedProps} />, {
     useRouter: true,
     useQueryParams: true,

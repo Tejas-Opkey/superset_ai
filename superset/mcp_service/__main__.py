@@ -33,13 +33,16 @@ import click
 # Monkey-patch click to redirect output to stderr in stdio mode
 if os.environ.get("FASTMCP_TRANSPORT", "stdio") == "stdio":
     original_secho = click.secho
+    original_echo = click.echo
 
     def secho_to_stderr(*args: Any, **kwargs: Any) -> Any:
         kwargs["file"] = sys.stderr
         return original_secho(*args, **kwargs)
 
     click.secho = secho_to_stderr
-    click.echo = lambda *args, **kwargs: click.echo(*args, file=sys.stderr, **kwargs)
+    click.echo = lambda *args, **kwargs: original_echo(
+        *args, file=sys.stderr, **kwargs
+    )
 
 from superset.mcp_service.app import init_fastmcp_server, mcp
 
@@ -47,7 +50,7 @@ from superset.mcp_service.app import init_fastmcp_server, mcp
 def _add_default_middlewares() -> None:
     """Add the standard middleware stack to the MCP instance.
 
-    This ensures all entry points (stdio, streamable-http, etc.) get
+    This ensures all entry points (stdio, sse, etc.) get
     the same protection middlewares that the Flask CLI and server.py add.
     Order is innermost → outermost (last-added wraps everything).
     """
@@ -152,10 +155,11 @@ def main() -> None:
         _add_default_middlewares()
 
         # Run with specified transport
-        if transport == "streamable-http":
+        if transport == "sse":
             host = os.environ.get("FASTMCP_HOST", "127.0.0.1")
             port = int(os.environ.get("FASTMCP_PORT", "5008"))
-            mcp.run(transport=transport, host=host, port=port, stateless_http=True)
+            # SSE transport does not support stateless HTTP mode.
+            mcp.run(transport=transport, host=host, port=port)
         else:
             mcp.run(transport=transport)
 

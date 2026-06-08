@@ -574,7 +574,7 @@ def run_server(
 ) -> None:
     """
     Run the MCP service server with FastMCP endpoints.
-    Uses streamable-http transport for HTTP server mode.
+    Uses sse transport for HTTP server mode.
 
     For multi-pod deployments, configure MCP_EVENT_STORE_CONFIG with Redis URL
     to share session state across pods.
@@ -652,19 +652,17 @@ def run_server(
                 # Multi-pod: Use http_app with Redis EventStore, run with uvicorn
                 logging.info("Running in multi-pod mode with Redis EventStore")
                 app = mcp_instance.http_app(
-                    transport="streamable-http",
+                    transport="sse",
                     event_store=event_store,
-                    stateless_http=True,
                 )
                 uvicorn.run(app, host=host, port=port)
             else:
                 # Single-pod mode: Use built-in run() with in-memory sessions
                 logging.info("Running in single-pod mode with in-memory sessions")
                 mcp_instance.run(
-                    transport="streamable-http",
+                    transport="sse",
                     host=host,
                     port=port,
-                    stateless_http=True,
                 )
         except Exception as e:
             logging.error("FastMCP failed: %s", e)
